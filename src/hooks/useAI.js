@@ -24,7 +24,7 @@ export function useAI() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model: 'claude-sonnet-4-6',
-          max_tokens: 4096,
+          max_tokens: 8192,
           system: SHOT_GENERATION_SYSTEM_PROMPT,
           messages: [{ role: 'user', content: messageContent }],
         }),
