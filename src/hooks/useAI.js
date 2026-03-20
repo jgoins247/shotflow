@@ -5,12 +5,19 @@ export function useAI() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const generateShotList = async (concept, gear, location) => {
+  const generateShotList = async (concept, gear, location, locationImage) => {
     setLoading(true);
     setError(null);
 
     try {
-      const prompt = buildShotGenerationPrompt(concept, gear, location);
+      const prompt = buildShotGenerationPrompt(concept, gear, location, !!locationImage);
+
+      const messageContent = locationImage
+        ? [
+            { type: 'image', source: { type: 'base64', media_type: locationImage.mediaType, data: locationImage.base64 } },
+            { type: 'text', text: prompt },
+          ]
+        : prompt;
 
       const response = await fetch('/api/generate', {
         method: 'POST',
@@ -19,7 +26,7 @@ export function useAI() {
           model: 'claude-sonnet-4-20250514',
           max_tokens: 4096,
           system: SHOT_GENERATION_SYSTEM_PROMPT,
-          messages: [{ role: 'user', content: prompt }],
+          messages: [{ role: 'user', content: messageContent }],
         }),
       });
 

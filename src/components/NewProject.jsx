@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react'
-import { ArrowLeft, Wand2, MapPin, Camera, ChevronDown, ChevronUp, Loader2, AlertCircle } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import { ArrowLeft, Wand2, MapPin, Camera, ChevronDown, ChevronUp, Loader2, AlertCircle, ImagePlus, X } from 'lucide-react'
 import { useAI } from '../hooks/useAI'
 
 const VIBE_SUGGESTIONS = [
@@ -17,7 +17,21 @@ export default function NewProject({ gear, onBack, onGenerated, initialConcept }
   const [concept, setConcept] = useState(initialConcept || '')
   const [location, setLocation] = useState('')
   const [showGear, setShowGear] = useState(false)
+  const [locationImage, setLocationImage] = useState(null)
+  const [locationImageData, setLocationImageData] = useState(null)
+  const fileInputRef = useRef(null)
   const { generateShotList, loading, error } = useAI()
+
+  const handleImageSelect = (e) => {
+    const file = e.target.files[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = (ev) => {
+      setLocationImage(URL.createObjectURL(file))
+      setLocationImageData({ base64: ev.target.result.split(',')[1], mediaType: file.type })
+    }
+    reader.readAsDataURL(file)
+  }
 
   useEffect(() => {
     if (initialConcept) setConcept(initialConcept)
@@ -26,7 +40,7 @@ export default function NewProject({ gear, onBack, onGenerated, initialConcept }
   const handleGenerate = async () => {
     if (!concept.trim()) return
     try {
-      const result = await generateShotList(concept, gear, location)
+      const result = await generateShotList(concept, gear, location, locationImageData)
       onGenerated({
         id: `project-${Date.now()}`,
         title: result.projectTitle || 'Untitled Project',
@@ -95,6 +109,36 @@ export default function NewProject({ gear, onBack, onGenerated, initialConcept }
             className="w-full bg-neutral-900 text-white rounded-2xl px-4 py-3.5 pl-10 text-base border border-neutral-700 focus:border-amber-500 focus:outline-none placeholder-neutral-600"
           />
         </div>
+      </div>
+
+      <div className="mb-5">
+        <label className="text-xs font-semibold text-neutral-400 uppercase tracking-widest mb-2 block">
+          Location Photo <span className="text-neutral-600 font-normal normal-case">(optional)</span>
+        </label>
+        <input ref={fileInputRef} type="file" accept="image/*" capture="environment" onChange={handleImageSelect} className="hidden" />
+        {locationImage ? (
+          <div className="relative rounded-2xl overflow-hidden border border-neutral-700">
+            <img src={locationImage} alt="Location" className="w-full h-40 object-cover" />
+            <button
+              onClick={() => { setLocationImage(null); setLocationImageData(null) }}
+              className="absolute top-2 right-2 w-8 h-8 bg-black/70 rounded-full flex items-center justify-center active:bg-black/90"
+            >
+              <X size={14} className="text-white" />
+            </button>
+            <div className="absolute bottom-0 left-0 right-0 bg-black/60 px-3 py-1.5">
+              <p className="text-amber-400 text-xs font-medium">📍 Claude will analyze this location</p>
+            </div>
+          </div>
+        ) : (
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            className="w-full border-2 border-dashed border-neutral-700 rounded-2xl py-5 flex flex-col items-center gap-2 active:border-amber-500 active:bg-amber-500/5 transition-colors"
+          >
+            <ImagePlus size={22} className="text-neutral-500" />
+            <span className="text-neutral-500 text-sm">Tap to add a location photo</span>
+            <span className="text-neutral-600 text-xs">AI will tailor shots to what it sees</span>
+          </button>
+        )}
       </div>
 
       <button

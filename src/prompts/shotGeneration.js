@@ -11,13 +11,14 @@ You think in terms of visual storytelling — each shot list should have a narra
 
 Your tone is direct, practical, and encouraging. You speak like a mentor on set, not a textbook.`;
 
-export function buildShotGenerationPrompt(concept, gear, location) {
+export function buildShotGenerationPrompt(concept, gear, location, hasLocationImage) {
   const lensNames = gear.lenses.map(l => `${l.name} (${l.focalRange}, ${l.maxAperture})`).join(', ');
   const accessories = gear.accessories.join(', ');
+
   return `Generate a complete shot list for this project.
 
 CONCEPT: ${concept}
-${location ? `LOCATION: ${location}` : ''}
+${location ? `LOCATION: ${location}` : ''}${hasLocationImage ? `\nLOCATION PHOTO: A photo of the actual shooting location has been attached. Analyze it carefully — reference specific elements you can see (light direction, background, foreground, depth, textures, obstacles) and tailor every shot recommendation to what is actually in the frame. Be specific about where to position the camera relative to visible landmarks.` : ''}
 
 GEAR:
 Camera: ${gear.camera} (${gear.sensorType} sensor)
